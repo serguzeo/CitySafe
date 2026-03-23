@@ -1,0 +1,36 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 — Container: CitySafe
+
+Person(analyst, "Аналитик", "Просматривает дашборды и анализирует инциденты")
+
+System_Boundary(citysafe, "CitySafe") {
+    Container(collector, "incident_collector", "Python", "Собирает инциденты из внешних источников и передаёт их в систему")
+    ContainerDb(sqlite, "SQLite", "SQLite", "Хранит служебные данные сборщика")
+    Container(rabbitmq, "RabbitMQ", "Message broker", "Передаёт сырые инциденты между сервисами")
+    Container(processor, "incident_processor", "Kotlin, Spring Boot", "Нормализует и сохраняет инциденты")
+    ContainerDb(postgres, "PostgreSQL", "PostgreSQL", "Хранит инциденты и служебные данные")
+    Container(grafana, "Grafana", "Grafana", "Отображает дашборды и аналитику")
+}
+
+System_Ext(telegram, "Telegram", "Внешний источник")
+System_Ext(web, "Веб-источники", "Внешние источники")
+System_Ext(eliza, "Eliza API", "Внешний сервис")
+System_Ext(suggest, "Yandex Suggest", "Внешний сервис")
+
+Rel(analyst, grafana, "Просматривает")
+Rel(collector, web, "Собирает данные")
+Rel(collector, telegram, "Собирает данные")
+Rel(collector, sqlite, "Читает и записывает")
+Rel(collector, rabbitmq, "Публикует сырые инциденты")
+Rel(rabbitmq, processor, "Передаёт сырые инциденты")
+Rel(processor, postgres, "Сохраняет и читает данные")
+Rel(processor, eliza, "Вызывает API")
+Rel(processor, suggest, "Вызывает API")
+Rel(grafana, postgres, "Читает данные")
+
+SHOW_LEGEND()
+@enduml

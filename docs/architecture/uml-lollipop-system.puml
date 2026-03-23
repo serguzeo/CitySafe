@@ -1,0 +1,70 @@
+@startuml CitySafe_UML_Lollipop
+skinparam componentStyle uml2
+skinparam wrapWidth 200
+
+title UML — ball-and-socket: логические контракты между частями CitySafe
+
+' Внешние системы / хранилища
+cloud "Telegram" as TelegramCloud
+component "Веб-источники\n(m24.ru и др.)" as WebExt
+cloud "Yandex Eliza API" as ElizaCloud
+cloud "Yandex Suggest" as SuggestCloud
+database "SQLite\n(файл collector)" as SqliteDb
+queue "RabbitMQ" as RabbitMQ
+database "PostgreSQL\n(incident_db)" as PostgresDb
+component "Grafana" as Grafana
+
+' Основные сервисы
+component "incident_collector\n(Python)" as Collector
+component "incident_processor\n(Kotlin)" as Processor
+
+' --- Контракты (интерфейсы) ---
+() "IHttpContent" as IHttp
+() "IMtProtoMessages" as IMtProto
+() "IRawIncidentPublisher" as IPublisher
+() "IRawIncidentSubscriber" as ISubscriber
+() "IProcessedLinksStore" as IProcStore
+() "IInboxAndIncidentStore" as IIncidentStore
+() "IAiTextCompletion" as IAi
+() "IAddressSuggest" as ISuggest
+() "ISqlReadModel" as IReadModel
+
+' Collector: требует источники (socket → внешний «шарик» у источника условно как предоставляемый контракт)
+WebExt -down-() IHttp
+TelegramCloud -down-() IMtProto
+Collector ..> IHttp : <<use>>
+Collector ..> IMtProto : <<use>>
+
+' Collector: предоставляет поток сырых событий в брокер
+Collector -right-() IPublisher
+RabbitMQ ..> IPublisher : <<mediates>>
+
+' Processor: потребляет из брокера
+Processor -left-() ISubscriber
+RabbitMQ ..> ISubscriber : <<delivers>>
+
+' Collector: локальное хранилище дедупа
+Collector -down-() IProcStore
+SqliteDb ..> IProcStore : <<implements>>
+
+' Processor: персистентность доменных данных
+Processor -down-() IIncidentStore
+PostgresDb ..> IIncidentStore : <<implements>>
+
+' Processor: внешние AI / геокод
+Processor -right-() IAi
+Processor -right-() ISuggest
+ElizaCloud ..> IAi : <<implements>>
+SuggestCloud ..> ISuggest : <<implements>>
+
+' Grafana: только чтение из той же БД
+Grafana -down-() IReadModel
+PostgresDb ..> IReadModel : <<read-only>>
+
+legend right
+  **Ball (lollipop)** `Component -() IName` — компонент **предоставляет** контракт наружу.
+  **Socket / use** `Component ..> IName` — компонент **требует** контракт.
+  Брокер и БД показаны как стороны, **реализующие** доставку/хранение относительно этих контрактов.
+endlegend
+
+@enduml

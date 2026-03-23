@@ -1,0 +1,83 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-incident-type-enum
+      author: serguzeo
+      changes:
+        - sql:
+            sql: >
+              CREATE TYPE incident_type AS ENUM (
+                'traffic_accident',
+                'fire',
+                'crime',
+                'infrastructure_failure',
+                'natural_disaster',
+                'public_safety_threat',
+                'medical_emergency',
+                'other'
+              );
+      rollback:
+        - sql:
+            sql: DROP TYPE incident_type;
+
+  - changeSet:
+      id: 006-create-incident
+      author: serguzeo
+      changes:
+        - createTable:
+            tableName: incident
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_incident
+              - column:
+                  name: text
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: incident_type
+                  constraints:
+                    nullable: false
+              - column:
+                  name: district
+                  type: TEXT
+              - column:
+                  name: area
+                  type: TEXT
+              - column:
+                  name: published_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: incident
+            indexName: idx_incident_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: incident
+            indexName: idx_incident_published_at
+            columns:
+              - column:
+                  name: published_at
+        - createIndex:
+            tableName: incident
+            indexName: idx_incident_district
+            columns:
+              - column:
+                  name: district
+      rollback:
+        - dropTable:
+            tableName: incident

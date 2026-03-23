@@ -1,0 +1,32 @@
+@startuml CitySafe_C4_Component_Collector
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 — Component: контейнер incident_collector (Python)
+
+Container_Boundary(collector, "incident_collector") {
+    Component(main, "main / app loop", "Python", "Миграции SQLite, два цикла parse_web_loop + parse_telegram_loop (интервал 60 с)")
+    Component(web_pipeline, "Web collection", "aiohttp", "Moscow24Parser → RawIncident")
+    Component(tg_pipeline, "Telegram collection", "Telethon", "Dtp777TgParser + TelegramClient")
+    Component(publisher, "IncidentPublisher", "aio_pika", "JSON в exchange citysafe.raw.incidents")
+    Component(dao, "DbDao / migrations", "aiosqlite", "Таблица processed_links (дедуп URL / channel:id)")
+}
+
+ContainerDb_Ext(sqlite, "SQLite", "Файл на томе /app/data")
+Container_Ext(rabbit, "RabbitMQ", "AMQP")
+System_Ext(web, "m24.ru и др.", "HTTPS")
+System_Ext(telegram_api, "Telegram", "MTProto")
+
+Rel(main, web_pipeline, "Оркестрация")
+Rel(main, tg_pipeline, "Оркестрация")
+Rel(main, dao, "Миграции, проверка обработанных")
+Rel(web_pipeline, web, "GET / парсинг", "HTTPS")
+Rel(tg_pipeline, telegram_api, "Сообщения канала", "MTProto")
+Rel(web_pipeline, publisher, "publish(RawIncident)")
+Rel(tg_pipeline, publisher, "publish(RawIncident)")
+Rel(publisher, rabbit, "basic_publish persistent", "AMQP")
+Rel(dao, sqlite, "SQL")
+
+SHOW_LEGEND()
+@enduml

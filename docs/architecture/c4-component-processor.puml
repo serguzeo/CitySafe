@@ -1,0 +1,46 @@
+@startuml CitySafe_C4_Component_Processor
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 — Component: контейнер incident_processor (Kotlin / Spring Boot)
+
+Container_Boundary(processor, "incident_processor") {
+    Component(listener, "IncidentInboxListener", "Spring AMQP", "Десериализация JSON → запись в incident_inbox (ON CONFLICT DO NOTHING)")
+    Component(job, "IncidentInboxProcessingJob", "Spring @Scheduled + ShedLock", "Батч: inbox → нормализация → incident")
+    Component(normalizer, "IncidentNormalizer", "Kotlin", "Сборка доменного Incident")
+    Component(geocode, "GeocodeService", "Kotlin", "Место из текста (AI), suggest, координаты/район")
+    Component(classify, "IncidentClassificationService", "Kotlin", "Тип инцидента через AI, fallback по sourceId")
+    Component(ai_client, "ElizaAiClient", "RestClient", "Реализация AiModelClient")
+    Component(inbox_repo, "IncidentInboxRepository", "jOOQ", "save, fetchBatch, markCompleted/Failed")
+    Component(inc_repo, "IncidentRepository", "jOOQ", "Массовая вставка в incident")
+    Component(debug, "DebugController", "Spring MVC", "Опционально /debug/test_eliza для проверки геокода")
+}
+
+Container_Ext(rabbit, "RabbitMQ", "AMQP очередь incident_processor.raw.incidents")
+ContainerDb_Ext(postgres, "PostgreSQL", "incident_inbox, incident, shedlock")
+System_Ext(eliza, "Eliza API", "HTTPS")
+System_Ext(suggest, "Yandex Suggest", "HTTPS")
+
+Rel(rabbit, listener, "Сообщения", "AMQP")
+Rel(listener, inbox_repo, "INSERT inbox")
+Rel(job, inbox_repo, "SELECT batch, UPDATE status")
+Rel(job, normalizer, "normalize()")
+Rel(job, inc_repo, "saveAll(incidents)")
+Rel(normalizer, geocode, "геокодинг")
+Rel(normalizer, classify, "классификация")
+Rel(geocode, ai_client, "extractPlace, parse JSON")
+Rel(geocode, suggest, "HTTP suggest")
+Rel(classify, ai_client, "classify")
+Rel(inbox_repo, postgres, "SQL")
+Rel(inc_repo, postgres, "SQL")
+Rel(ai_client, eliza, "chat completions", "HTTPS")
+Rel(debug, geocode, "тестовый вызов")
+
+note bottom of processor
+  **IncidentDeduplicator** в коде — заготовка без логики;
+  идемпотентность на входе: уникальный ключ (source, source_id) в inbox.
+end note
+
+SHOW_LEGEND()
+@enduml

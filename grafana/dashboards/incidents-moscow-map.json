@@ -1,0 +1,498 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "incident-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "incident-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::bigint AS incidents\nFROM incident\nWHERE $__timeFilter(published_at)\n  AND ('${incident_type:raw}' IN ('all', '$__all', '') OR type::text = '${incident_type:raw}');",
+          "refId": "A"
+        }
+      ],
+      "title": "Инциденты за период",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "incident-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 18,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "incident-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  date_trunc('day', published_at) AS \"time\",\n  type::text AS metric,\n  COUNT(*)::double precision AS value\nFROM incident\nWHERE $__timeFilter(published_at)\n  AND ('${incident_type:raw}' IN ('all', '$__all', '') OR type::text = '${incident_type:raw}')\nGROUP BY 1, 2\nORDER BY 1, 2;",
+          "refId": "A"
+        }
+      ],
+      "title": "Динамика инцидентов",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "incident-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "id": 3,
+      "options": {
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": false,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "dataStyle": {
+                "color": {
+                  "field": "incidents",
+                  "fixed": "green",
+                  "mode": "continuous-GrYlRd"
+                },
+                "opacity": 0.55
+              },
+              "idField": "id",
+              "rules": [],
+              "src": "public/maps/citysafe/moscow-districts.geojson",
+              "style": {
+                "color": {
+                  "fixed": "light-blue",
+                  "mode": "fixed"
+                },
+                "lineWidth": 1,
+                "opacity": 0.35
+              }
+            },
+            "name": "Районы",
+            "tooltip": true,
+            "type": "dynamic-geojson"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lat": 55.7522,
+          "lon": 37.6156,
+          "zoom": 9
+        }
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "incident-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH data AS (\n  SELECT\n    district AS id,\n    COUNT(*)::double precision AS incidents\n  FROM incident\n  WHERE $__timeFilter(published_at)\n    AND district IS NOT NULL\n    AND btrim(district) <> ''\n    AND ('${incident_type:raw}' IN ('all', '$__all', '') OR type::text = '${incident_type:raw}')\n  GROUP BY district\n)\nSELECT id, incidents FROM data\nUNION ALL\nSELECT '__no_match__' AS id, 0::double precision AS incidents\nWHERE NOT EXISTS (SELECT 1 FROM data);",
+          "refId": "A"
+        }
+      ],
+      "title": "Карта Москвы по районам",
+      "type": "geomap"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "incident-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "id": 4,
+      "options": {
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": false,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "dataStyle": {
+                "color": {
+                  "field": "incidents",
+                  "fixed": "green",
+                  "mode": "continuous-GrYlRd"
+                },
+                "opacity": 0.6
+              },
+              "idField": "id",
+              "rules": [],
+              "src": "public/maps/citysafe/moscow-okrugs.geojson",
+              "style": {
+                "color": {
+                  "fixed": "light-blue",
+                  "mode": "fixed"
+                },
+                "lineWidth": 1,
+                "opacity": 0.35
+              }
+            },
+            "name": "Округа",
+            "tooltip": true,
+            "type": "dynamic-geojson"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lat": 55.7522,
+          "lon": 37.6156,
+          "zoom": 9
+        }
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "incident-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH data AS (\n  SELECT\n    btrim(regexp_replace(area, '\\\\s+административный\\\\s+округ$', '', 'i')) AS id,\n    COUNT(*)::double precision AS incidents\n  FROM incident\n  WHERE $__timeFilter(published_at)\n    AND area IS NOT NULL\n    AND btrim(area) <> ''\n    AND ('${incident_type:raw}' IN ('all', '$__all', '') OR type::text = '${incident_type:raw}')\n  GROUP BY 1\n)\nSELECT id, incidents FROM data\nUNION ALL\nSELECT '__no_match__' AS id, 0::double precision AS incidents\nWHERE NOT EXISTS (SELECT 1 FROM data);",
+          "refId": "A"
+        }
+      ],
+      "title": "Карта Москвы по округам",
+      "type": "geomap"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "incident-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "incident-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  district,\n  area,\n  type::text AS type,\n  published_at,\n  text\nFROM incident\nWHERE $__timeFilter(published_at)\n  AND ('${incident_type:raw}' IN ('all', '$__all', '') OR type::text = '${incident_type:raw}')\nORDER BY published_at DESC\nLIMIT 500;",
+          "refId": "A"
+        }
+      ],
+      "title": "Последние инциденты",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": [
+    "incident",
+    "moscow",
+    "map"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": "all",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "all"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "incident-postgres"
+        },
+        "definition": "SELECT unnest(enum_range(NULL::incident_type))::text",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Тип инцидента",
+        "multi": false,
+        "name": "incident_type",
+        "options": [],
+        "query": "SELECT unnest(enum_range(NULL::incident_type))::text",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Moscow Incident Map",
+  "uid": "moscow-incident-map",
+  "version": 1,
+  "weekStart": ""
+}

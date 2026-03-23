@@ -1,0 +1,24 @@
+@startuml CitySafe_C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 — Context: CitySafe
+
+Person(developer, "Разработчик / оператор", "Запускает инфраструктуру, процессор, смотрит Grafana")
+
+System(citysafe, "CitySafe", "Сбор сырых инцидентов из веба и Telegram, нормализация, хранение в PostgreSQL, визуализация в Grafana")
+
+System_Ext(telegram, "Telegram", "Публичные каналы (например DTP777), MTProto через Telethon")
+System_Ext(web_sources, "Веб-источники", "HTTPS-парсинг новостных страниц (например m24.ru)")
+System_Ext(eliza, "Yandex Eliza API", "LLM: извлечение места, классификация типа инцидента")
+System_Ext(yandex_suggest, "Yandex Suggest Maps", "HTTP API подсказок адресов")
+
+Rel(developer, citysafe, "Запускает compose, процессор; открывает Grafana", "HTTPS :3000, локально")
+Rel(citysafe, telegram, "Загружает сообщения", "MTProto / Telethon")
+Rel(citysafe, web_sources, "Загружает и парсит страницы", "HTTPS")
+Rel(citysafe, eliza, "Запросы chat completions", "HTTPS")
+Rel(citysafe, yandex_suggest, "Запросы suggest", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

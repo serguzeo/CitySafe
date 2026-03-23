@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: incident_processor
+
+  datasource:
+    url: jdbc:postgresql://localhost:6464/incident_db
+    username: incident
+    password: incident
+    driver-class-name: org.postgresql.Driver
+
+  rabbitmq:
+    addresses: amqp://guest:guest@localhost:5672/
+
+app:
+  rabbit:
+    exchange: citysafe.raw.incidents
+    queue: incident_processor.raw.incidents
+    routing-key: incidents.raw
+  ai:
+    eliza:
+      base-url: https://api.eliza.yandex.net
+      chat-completions-path: /raw/internal/deepseek-v3-1-terminus/v1/chat/completions
+      token: ${ELIZA_TOKEN}
+      model: deepseek-v3-1-terminus
+  geocode:
+    yandex-suggest:
+      base-url: https://suggest-maps.yandex.ru
+      path: /v1/suggest
+      api-key: ${YANDEX_SUGGEST_API_KEY:}
