@@ -3,44 +3,46 @@
 
 LAYOUT_WITH_LEGEND()
 
-title C4 — Component: контейнер incident_processor (Kotlin / Spring Boot)
+title C4 — Component: incident_processor
 
 Container_Boundary(processor, "incident_processor") {
-    Component(listener, "IncidentInboxListener", "Spring AMQP", "Десериализация JSON → запись в incident_inbox (ON CONFLICT DO NOTHING)")
-    Component(job, "IncidentInboxProcessingJob", "Spring @Scheduled + ShedLock", "Батч: inbox → нормализация → incident")
-    Component(normalizer, "IncidentNormalizer", "Kotlin", "Сборка доменного Incident")
-    Component(geocode, "GeocodeService", "Kotlin", "Место из текста (AI), suggest, координаты/район")
-    Component(classify, "IncidentClassificationService", "Kotlin", "Тип инцидента через AI, fallback по sourceId")
-    Component(ai_client, "ElizaAiClient", "RestClient", "Реализация AiModelClient")
-    Component(inbox_repo, "IncidentInboxRepository", "jOOQ", "save, fetchBatch, markCompleted/Failed")
-    Component(inc_repo, "IncidentRepository", "jOOQ", "Массовая вставка в incident")
-    Component(debug, "DebugController", "Spring MVC", "Опционально /debug/test_eliza для проверки геокода")
+    Component(inbox_handler, "Inbox handler", "Kotlin", "Принимает сырые инциденты")
+    Component(processing_service, "Incident processing service", "Kotlin", "Координирует обработку инцидентов")
+    Component(normalizer, "Incident normalizer", "Kotlin", "Нормализует данные инцидента")
+    Component(location_service, "Location enrichment service", "Kotlin", "Определяет и уточняет место инцидента")
+    Component(classification_service, "Incident classification service", "Kotlin", "Определяет тип инцидента")
+    Component(deduplication_service, "Incident deduplication service", "Kotlin", "Проверяет инциденты на дубли")
+    Component(ai_gateway, "AI gateway", "Kotlin", "Интеграция с внешним AI-сервисом")
+    Component(inbox_repository, "Inbox repository", "Kotlin", "Работает с входящими сообщениями")
+    Component(incident_repository, "Incident repository", "Kotlin", "Работает с инцидентами")
 }
 
-Container_Ext(rabbit, "RabbitMQ", "AMQP очередь incident_processor.raw.incidents")
-ContainerDb_Ext(postgres, "PostgreSQL", "incident_inbox, incident, shedlock")
-System_Ext(eliza, "Eliza API", "HTTPS")
-System_Ext(suggest, "Yandex Suggest", "HTTPS")
+Container_Ext(rabbit, "RabbitMQ", "Message broker", "Передаёт сырые инциденты")
+ContainerDb_Ext(postgres, "PostgreSQL", "Database", "Хранит данные системы")
+System_Ext(eliza, "Eliza API", "Внешний сервис обработки данных")
+System_Ext(suggest, "Yandex Suggest", "Внешний сервис уточнения адресов")
 
-Rel(rabbit, listener, "Сообщения", "AMQP")
-Rel(listener, inbox_repo, "INSERT inbox")
-Rel(job, inbox_repo, "SELECT batch, UPDATE status")
-Rel(job, normalizer, "normalize()")
-Rel(job, inc_repo, "saveAll(incidents)")
-Rel(normalizer, geocode, "геокодинг")
-Rel(normalizer, classify, "классификация")
-Rel(geocode, ai_client, "extractPlace, parse JSON")
-Rel(geocode, suggest, "HTTP suggest")
-Rel(classify, ai_client, "classify")
-Rel(inbox_repo, postgres, "SQL")
-Rel(inc_repo, postgres, "SQL")
-Rel(ai_client, eliza, "chat completions", "HTTPS")
-Rel(debug, geocode, "тестовый вызов")
+Rel(rabbit, inbox_handler, "Передаёт сырые инциденты")
+Rel(inbox_handler, inbox_repository, "Сохраняет входящие данные")
 
-note bottom of processor
-  **IncidentDeduplicator** в коде — заготовка без логики;
-  идемпотентность на входе: уникальный ключ (source, source_id) в inbox.
-end note
+Rel(processing_service, inbox_repository, "Читает данные для обработки")
+Rel(processing_service, normalizer, "Запускает нормализацию")
+Rel(processing_service, deduplication_service, "Проверяет на дубли")
+Rel(processing_service, incident_repository, "Сохраняет результат")
+
+Rel(normalizer, location_service, "Запрашивает данные о месте")
+Rel(normalizer, classification_service, "Запрашивает классификацию")
+
+Rel(deduplication_service, incident_repository, "Проверяет существующие инциденты")
+
+Rel(location_service, ai_gateway, "Использует")
+Rel(location_service, suggest, "Использует")
+
+Rel(classification_service, ai_gateway, "Использует")
+Rel(ai_gateway, eliza, "Вызывает API")
+
+Rel(inbox_repository, postgres, "Читает и записывает")
+Rel(incident_repository, postgres, "Читает и записывает")
 
 SHOW_LEGEND()
 @enduml

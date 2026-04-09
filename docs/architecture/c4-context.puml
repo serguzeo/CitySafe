@@ -5,20 +5,20 @@ LAYOUT_WITH_LEGEND()
 
 title C4 — Context: CitySafe
 
-Person(developer, "Разработчик / оператор", "Запускает инфраструктуру, процессор, смотрит Grafana")
+Person(analyst, "Аналитик", "Анализирует инциденты и использует результаты системы")
 
-System(citysafe, "CitySafe", "Сбор сырых инцидентов из веба и Telegram, нормализация, хранение в PostgreSQL, визуализация в Grafana")
+System(citysafe, "CitySafe", "Собирает инциденты из внешних источников, нормализует, хранит и предоставляет данные для анализа")
 
-System_Ext(telegram, "Telegram", "Публичные каналы (например DTP777), MTProto через Telethon")
-System_Ext(web_sources, "Веб-источники", "HTTPS-парсинг новостных страниц (например m24.ru)")
-System_Ext(eliza, "Yandex Eliza API", "LLM: извлечение места, классификация типа инцидента")
-System_Ext(yandex_suggest, "Yandex Suggest Maps", "HTTP API подсказок адресов")
+System_Ext(telegram, "Telegram", "Источник сообщений об инцидентах")
+System_Ext(web_sources, "Веб-источники", "Источник публикаций об инцидентах")
+System_Ext(eliza, "Eliza API", "Внешний сервис обработки и обогащения данных")
+System_Ext(yandex_suggest, "Yandex Suggest", "Внешний сервис уточнения адресов и локаций")
 
-Rel(developer, citysafe, "Запускает compose, процессор; открывает Grafana", "HTTPS :3000, локально")
-Rel(citysafe, telegram, "Загружает сообщения", "MTProto / Telethon")
-Rel(citysafe, web_sources, "Загружает и парсит страницы", "HTTPS")
-Rel(citysafe, eliza, "Запросы chat completions", "HTTPS")
-Rel(citysafe, yandex_suggest, "Запросы suggest", "HTTPS")
+Rel(analyst, citysafe, "Просматривает и анализирует данные об инцидентах")
+Rel(citysafe, telegram, "Получает данные")
+Rel(citysafe, web_sources, "Получает данные")
+Rel(citysafe, eliza, "Использует для обработки данных")
+Rel(citysafe, yandex_suggest, "Использует для уточнения адресов")
 
 SHOW_LEGEND()
 @enduml
